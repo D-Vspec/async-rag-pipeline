@@ -34,37 +34,9 @@ services:
       retries: 10
       start_period: 10s
 
-  # Optional app services (not started by default).
+  # Optional app service (not started by default).
   # Start with:
   #   docker compose --profile app up -d --build
-  sync-api:
-    image: python:3.11-slim
-    profiles: ["app"]
-    working_dir: /workspace
-    env_file:
-      - .env
-    environment:
-      POSTGRES_HOST: postgres
-      QDRANT_HOST: qdrant
-      # Useful when local LLMs run on the host machine.
-      LOCAL_LLM_HOST: ${LOCAL_LLM_HOST:-host.docker.internal}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      qdrant:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./:/workspace
-      - ${BIRD_RESULTS_DIR:-./bird_results}:/workspace/bird_results
-      - pip_cache:/root/.cache/pip
-    command: >
-      sh -c "pip install --no-cache-dir -r requirements.txt &&
-      python scripts/run_sync.py --host 0.0.0.0 --port 8000"
-
   async-api:
     image: python:3.11-slim
     profiles: ["app"]

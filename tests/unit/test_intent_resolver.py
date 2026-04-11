@@ -111,6 +111,23 @@ class TestAggregate:
         _, hints = r._aggregate(hits)
         assert hints == []
 
+    def test_spider_structured_hints_are_kept(self):
+        r = self._resolver()
+        hits = [
+            _make_hit(
+                "concert_singer",
+                ["db:concert_singer", "table:singer", "column:singer_name", "value:taylor_swift"],
+                0.91,
+            )
+        ]
+        domain, hints = r._aggregate(hits)
+
+        assert domain == "concert_singer"
+        assert "db:concert_singer" in hints
+        assert "table:singer" in hints
+        assert "column:singer_name" in hints
+        assert "value:taylor_swift" in hints
+
     def test_metadata_fields_become_hints(self):
         r = self._resolver()
         hit = _make_hit("shopping", ["shopping"], 0.95)

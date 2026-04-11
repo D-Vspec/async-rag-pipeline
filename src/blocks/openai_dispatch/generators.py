@@ -268,7 +268,8 @@ class OpenAISQLGenerator(_OpenAIBaseGenerator):
                     raise ValueError(
                         "Generated SQL must include one query per provided UUID when multiple values are requested."
                     )
-                _validate_vector_term_usage(queries, vector_terms)
+                if request.enforce_vector_constraints:
+                    _validate_vector_term_usage(queries, vector_terms)
                 break
             except ValueError as exc:
                 last_validation_error = exc

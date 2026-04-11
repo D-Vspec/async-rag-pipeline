@@ -5,6 +5,8 @@ import time
 import uuid
 from typing import Any, Dict
 
+from src.config.settings import settings
+
 
 def run_sql_generation(
     *,
@@ -51,7 +53,11 @@ def run_sql_generation(
         )
 
         t_sql_0 = time.perf_counter()
-        timeout_s = max(float(intent.deadline_ms or 0) / 1000.0, 30.0)
+        # Local Ollama models (especially first request / cold start) can exceed 30s.
+        # Keep a larger floor when SQL generation uses the local backend.
+        sql_backend = str(getattr(settings, "llm_backend_sql", "")).strip().lower()
+        min_timeout_s = 120.0 if sql_backend == "local" else 30.0
+        timeout_s = max(float(intent.deadline_ms or 0) / 1000.0, min_timeout_s)
         sql_queries = asyncio.run(
             asyncio.wait_for(sql_generator.generate_queries(sql_request), timeout=timeout_s)
         )
@@ -66,6 +72,21 @@ def run_sql_generation(
             "generated_sql": sql_queries,
             "intent_resolve_ms": round(intent_ms, 2),
             "sql_gen_ms": round(sql_gen_ms, 2),
+            "total_ms": round(total_ms, 2),
+        }
+    except asyncio.TimeoutError:
+        total_ms = (time.perf_counter() - t0) * 1000
+        return {
+            "status": 500,
+            "error": (
+                "SQL generation timed out. "
+                "Increase DEFAULT_DEADLINE_MS (and keep local model warm) for local backends."
+            ),
+            "domain": None,
+            "intent_hints": [],
+            "generated_sql": {},
+            "intent_resolve_ms": None,
+            "sql_gen_ms": None,
             "total_ms": round(total_ms, 2),
         }
     except Exception as exc:

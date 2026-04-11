@@ -300,6 +300,10 @@ class IntentResolver:
             "product_id",
             "item_id",
             "feature",
+            "db",
+            "table",
+            "column",
+            "value",
         }
         return prefix in allowed_prefixes and bool(value.strip())
 
